@@ -2,40 +2,162 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Analyse d'avis clients</title>
-    <style>
-        body { font-family: Arial, sans-serif; background: #f4f6f8; margin: 0; padding: 20px; }
-        .container { max-width: 600px; margin: auto; background: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); padding: 20px; }
-        h1 { font-size: 20px; color: #333; }
-        label { display: block; margin-top: 10px; font-weight: bold; font-size: 14px; }
-        input, textarea { width: 100%; padding: 8px; margin-top: 4px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
-        textarea { height: 80px; resize: vertical; }
-        button { margin-top: 12px; background: #0d6efd; color: white; border: none; padding: 10px 16px; border-radius: 4px; cursor: pointer; font-weight: bold; }
-        button:hover { background: #0b5ed7; }
-        #resultat { margin-top: 16px; padding: 12px; border-radius: 4px; font-size: 14px; }
-        .ok { background: #e7f5e9; color: #1e7e34; border-left: 4px solid #1e7e34; }
-        .warn { background: #fff8e1; color: #8a6d3b; border-left: 4px solid #8a6d3b; }
-        .err { background: #fdecea; color: #b71c1c; border-left: 4px solid #b71c1c; }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sentimètre · Analyse d'avis clients</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%238b5cf6'/%3E%3Cpath d='M6 19c3-8 7-8 10 0s7 8 10 0' fill='none' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="container">
-        <h1>Analyse d'avis clients</h1>
-        <p style="font-size:13px;color:#666;">Client web de l'API <code>/v1</code> du cours : la page n'a pas de modèle, elle appelle l'API.</p>
-
-        <label>Adresse de l'API</label>
-        <input id="api-url" value="http://127.0.0.1:8000">
-
-        <label>Clé d'API</label>
-        <input id="api-key" type="password" placeholder="Votre clé client">
-
-        <label>Avis à analyser</label>
-        <textarea id="avis" placeholder="Livraison rapide, produit conforme, très satisfait"></textarea>
-
-        <button id="analyser">Analyser</button>
-
-        <div id="resultat"></div>
+    <div class="fond" aria-hidden="true">
+        <span class="halo halo-1"></span>
+        <span class="halo halo-2"></span>
+        <span class="halo halo-3"></span>
+        <span class="grille"></span>
     </div>
+
+    <header class="entete">
+        <div class="marque">
+            <span class="logo" aria-hidden="true">
+                <svg viewBox="0 0 32 32"><path d="M4 20c4-10 8-10 12 0s8 10 12 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+            </span>
+            <span>Senti<strong>mètre</strong></span>
+        </div>
+        <button class="pastille" id="etat-api" type="button" title="Vérifier l'API">
+            <span class="point"></span><span id="etat-texte">API non vérifiée</span>
+        </button>
+    </header>
+
+    <main>
+        <section class="accroche">
+            <p class="surtitre">Analyse de sentiment · API <code>/v1</code></p>
+            <h1>Que pensent <span class="degrade">vraiment</span> vos clients&nbsp;?</h1>
+            <p class="sous-titre">Collez un avis, ou tout un lot, et le modèle répond en une fraction de seconde. Quand il n'est pas sûr de lui, il le dit.</p>
+        </section>
+
+        <details class="carte reglages" id="reglages">
+            <summary>
+                <span>⚙️ Connexion à l'API</span>
+                <span class="resume-reglages" id="resume-reglages">http://127.0.0.1:8000</span>
+            </summary>
+            <div class="champs-reglages">
+                <label>Adresse de l'API
+                    <input id="api-url" value="http://127.0.0.1:8000" spellcheck="false">
+                </label>
+                <label>Clé d'API
+                    <input id="api-key" type="password" placeholder="Votre clé client (16 caractères min.)" autocomplete="off">
+                </label>
+            </div>
+        </details>
+
+        <nav class="onglets" role="tablist">
+            <button role="tab" class="onglet actif" data-panneau="panneau-avis" aria-selected="true">Un avis</button>
+            <button role="tab" class="onglet" data-panneau="panneau-lot" aria-selected="false">Un lot d'avis</button>
+            <button role="tab" class="onglet" data-panneau="panneau-modele" aria-selected="false">Le modèle</button>
+            <span class="curseur-onglet" aria-hidden="true"></span>
+        </nav>
+
+        <!-- Un avis -->
+        <section class="panneau actif" id="panneau-avis" role="tabpanel">
+            <div class="grille-avis">
+                <div class="carte">
+                    <label for="avis" class="titre-champ">Avis à analyser</label>
+                    <textarea id="avis" maxlength="2000" placeholder="Livraison rapide, produit conforme, très satisfait"></textarea>
+                    <div class="sous-champ">
+                        <div class="exemples">
+                            <span>Essayer :</span>
+                            <button type="button" class="puce" data-exemple="Livraison rapide, produit conforme, très satisfait !">😊 positif</button>
+                            <button type="button" class="puce" data-exemple="Produit cassé à l'arrivée, service client injoignable. À fuir.">😠 négatif</button>
+                            <button type="button" class="puce" data-exemple="Bof, ça fait le travail.">😐 ambigu</button>
+                        </div>
+                        <span class="compteur"><span id="compteur">0</span> / 2000</span>
+                    </div>
+                    <button id="analyser" class="bouton-principal">
+                        <span class="libelle">Analyser l'avis</span>
+                        <span class="raccourci">Ctrl ↵</span>
+                    </button>
+                </div>
+
+                <div class="carte resultat" id="resultat" data-etat="vide" aria-live="polite">
+                    <div class="jauge">
+                        <svg viewBox="0 0 120 120">
+                            <circle class="jauge-fond" cx="60" cy="60" r="52"/>
+                            <circle class="jauge-arc" id="jauge-arc" cx="60" cy="60" r="52"/>
+                        </svg>
+                        <div class="jauge-centre">
+                            <span class="emoji" id="resultat-emoji">💬</span>
+                            <span class="pourcent" id="resultat-score">–</span>
+                        </div>
+                    </div>
+                    <p class="verdict" id="resultat-verdict">En attente d'un avis</p>
+                    <p class="detail" id="resultat-detail">Le verdict et la confiance du modèle s'afficheront ici.</p>
+                </div>
+            </div>
+
+            <div class="carte historique" id="bloc-historique" hidden>
+                <div class="titre-ligne">
+                    <h2>Derniers avis analysés</h2>
+                    <button type="button" class="lien" id="vider-historique">Effacer</button>
+                </div>
+                <ul id="historique"></ul>
+            </div>
+        </section>
+
+        <!-- Un lot d'avis -->
+        <section class="panneau" id="panneau-lot" role="tabpanel" hidden>
+            <div class="carte">
+                <label for="lot" class="titre-champ">Un avis par ligne (100 au maximum)</label>
+                <textarea id="lot" class="grand" placeholder="Très satisfait&#10;Produit cassé, à fuir&#10;Bof"></textarea>
+                <div class="sous-champ">
+                    <label class="depot">
+                        <input type="file" id="fichier-csv" accept=".csv,text/csv" hidden>
+                        📄 Importer un CSV (colonne <code>text</code>)
+                    </label>
+                    <span class="compteur"><span id="compteur-lot">0</span> avis</span>
+                </div>
+                <button id="analyser-lot" class="bouton-principal"><span class="libelle">Analyser le lot</span></button>
+                <p class="message-erreur" id="erreur-lot" hidden></p>
+            </div>
+
+            <div class="carte bilan" id="bilan" hidden>
+                <div class="bilan-haut">
+                    <div class="anneau" id="anneau"><span id="anneau-total">0</span><small>avis</small></div>
+                    <div class="tuiles">
+                        <div class="tuile positif"><span class="chiffre" id="nb-pos">0</span><span>positifs</span></div>
+                        <div class="tuile negatif"><span class="chiffre" id="nb-neg">0</span><span>négatifs</span></div>
+                        <div class="tuile doute"><span class="chiffre" id="nb-ind">0</span><span>à vérifier</span></div>
+                    </div>
+                </div>
+                <div class="titre-ligne">
+                    <h2>Détail par avis</h2>
+                    <button type="button" class="lien" id="telecharger">⬇ Télécharger en CSV</button>
+                </div>
+                <ul class="liste-lot" id="liste-lot"></ul>
+            </div>
+        </section>
+
+        <!-- Le modèle -->
+        <section class="panneau" id="panneau-modele" role="tabpanel" hidden>
+            <div class="carte">
+                <div class="titre-ligne">
+                    <h2>Le modèle servi par l'API</h2>
+                    <button type="button" class="lien" id="charger-modele">↻ Actualiser</button>
+                </div>
+                <div class="stats" id="stats-modele">
+                    <p class="detail">Interroge <code>GET /v1/modele</code> pour afficher le modèle, son seuil et ses métriques.</p>
+                </div>
+            </div>
+            <div class="carte explication">
+                <h2>Comment lire un verdict</h2>
+                <ul>
+                    <li><span class="marqueur positif"></span><span><strong>Positif</strong> ou <strong>négatif</strong> : le modèle est assez sûr de lui, sa confiance dépasse le seuil d'abstention.</span></li>
+                    <li><span class="marqueur doute"></span><span><strong>À vérifier</strong> : la confiance est sous le seuil, un humain doit trancher.</span></li>
+                    <li><span class="marqueur neutre"></span><span>La page ne contient aucun modèle : tout passe par l'API, protégée par la clé <code>X-API-Key</code>.</span></li>
+                </ul>
+            </div>
+        </section>
+    </main>
+
+    <footer class="pied">Projet fil rouge · Développement et déploiement d'applications intelligentes</footer>
 
     <script src="client.js"></script>
 </body>

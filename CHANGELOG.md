@@ -8,6 +8,7 @@ Le numéro de version suit les TP : 0.N.0 à la fin du TP N. Chaque version publ
 - `POST /v1/predict/lot` : jusqu'à 100 avis en un appel, un verdict par avis et le résumé du lot.
 - `GET /v1/modele` : le nom du modèle, le seuil d'abstention et les mesures de `models/metrics.json`.
 - `Dockerfile` : l'image de l'API, qui entraîne le modèle pendant sa construction ; la CI construit l'image, la lance et l'interroge.
+- Client web (`web/`) refait : thème sombre animé, jauge de confiance, historique des derniers avis, onglet « lot » qui appelle `POST /v1/predict/lot` (saisie ou import CSV, bilan et export CSV), onglet « modèle » qui lit `GET /v1/modele`, état de l'API en direct. Les erreurs de l'API sont traduites d'après le statut HTTP (401, 403, 422, 503).
 
 ## 0.6.0 (TP6) : le paquet
 
