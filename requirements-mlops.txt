@@ -1,0 +1,5 @@
+# TP5 (MLflow et DVC) : suivi des expériences, registre de modèles, données et pipeline.
+# À installer en plus des paquets de la CI : pip install -r requirements-mlops.txt
+mlflow>=3.1,<4
+dvc>=3.55,<4
+PyYAML>=6.0,<7

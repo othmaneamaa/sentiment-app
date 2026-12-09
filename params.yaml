@@ -1,0 +1,14 @@
+# Réglages du pipeline DVC (TP5 MLflow et DVC). Un seul endroit pour tous les réglages :
+# dvc repro relance une étape quand un des paramètres qu'elle déclare dans dvc.yaml change.
+prepare:
+  seed: 42          # graine du découpage train / test
+  test_size: 0.2    # part des avis gardés pour le test
+
+train:
+  seed: 42          # graine de la régression logistique
+  ngram_max: 3      # 1 = mots seuls, 2 = + bigrammes, 3 = + trigrammes
+  min_df: 2         # un terme doit apparaître dans au moins 2 avis
+  C: 3.0            # régularisation de la régression logistique (plus grand = moins régularisé)
+
+promote:
+  min_f1: 0.85      # F1 macro minimal pour recevoir l'alias champion (même seuil que tests/test_model.py)

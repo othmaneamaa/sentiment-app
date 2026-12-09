@@ -16,10 +16,9 @@ import sys
 from pathlib import Path
 
 import joblib
-from sklearn.model_selection import train_test_split
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from train import GRAINE, METRIQUES, MODELE, charger  # noqa: E402  (même découpage que train.py)
+from train import METRIQUES, MODELE, charger_jeux  # noqa: E402  (même découpage que train.py)
 
 SEUILS = [round(0.50 + 0.05 * i, 2) for i in range(10)]  # de 0,50 à 0,95
 
@@ -31,17 +30,15 @@ def main() -> int:
 
     if not MODELE.exists():
         raise SystemExit("Modèle absent : lancez d'abord python src/train.py")
-    df, source = charger(args.allocine)
+    _, test, source = charger_jeux(args.allocine)
     if METRIQUES.exists():
         entraine_sur = str(json.loads(METRIQUES.read_text(encoding="utf-8")).get("source", "?"))
         if entraine_sur.lower()[:4] != str(source).lower()[:4]:
             print(f"ATTENTION : modèle entraîné sur « {entraine_sur} », courbe calculée sur « {source} ».")
             print("Réentraînez sur les mêmes données : sinon la courbe ne mesure pas votre modèle.\n")
 
-    # Même découpage que l'entraînement : seul le jeu de test, jamais vu par le modèle, est mesuré
-    _, X_test, _, y_test = train_test_split(
-        df["review"], df["label"], test_size=0.2, random_state=GRAINE, stratify=df["label"]
-    )
+    # Même préparation que l'entraînement : seul le jeu de test, jamais vu par le modèle, est mesuré
+    X_test, y_test = test["review"], test["label"]
     pipeline = joblib.load(MODELE)
     probas = pipeline.predict_proba(X_test)
     confiance = probas.max(axis=1)

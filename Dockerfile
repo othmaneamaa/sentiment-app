@@ -16,8 +16,9 @@ WORKDIR /app
 
 # Seulement ce que l'API et l'entraînement utilisent : pas mlflow, ni streamlit, ni les outils de test
 RUN pip install "pandas==2.2.*" "scikit-learn==1.5.*" "joblib==1.4.*" \
-    "fastapi==0.115.*" "uvicorn==0.30.*" "pydantic==2.9.*"
+    "fastapi==0.115.*" "uvicorn==0.30.*" "pydantic==2.9.*" "PyYAML==6.0.*"
 
+COPY params.yaml ./
 COPY src/ src/
 COPY sentiment_app/ sentiment_app/
 COPY api/ api/

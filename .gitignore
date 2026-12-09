@@ -13,9 +13,8 @@ build/
 models/*
 !models/.gitkeep
 !models/metrics.json
-data/*
-!data/.gitkeep
-!data/sample_reviews.csv
+# data/ : ses fichiers générés sont listés dans data/.gitignore, le format que DVC gère
+# (une règle data/* ici empêche dvc exp run de retrouver data/demo_reviews.csv)
 mlruns/
 mlflow.db
 
@@ -40,3 +39,6 @@ htmlcov/
 
 # TP5
 !data/avis_exemple.csv
+
+# TP5 MLflow et DVC : le cache DVC et les essais MLflow restent sur le poste
+/mlartifacts/
