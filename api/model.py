@@ -5,7 +5,7 @@ predict() de sentiment_app/predict.py, qui charge models/sentiment.joblib une se
 """
 from typing import Literal, TypedDict
 
-from sentiment_app.predict import charger_modele
+from sentiment_app.predict import charger_modele, uri_registre
 from sentiment_app.predict import predict as _predict
 
 # Seuil d'abstention : sous ce score, l'API renvoie INDETERMINE au lieu de forcer un verdict.
@@ -29,6 +29,9 @@ class SentimentClassifier:
 
     def __init__(self) -> None:
         charger_modele()  # echoue immediatement si le joblib manque : on ne demarre pas sans module
+        uri = uri_registre()
+        if uri:  # TP5 : modele servi depuis le registre MLflow (SENTIMENT_REGISTRE)
+            self.model_name = f"tfidf-logreg (registre MLflow, {uri})"
 
     def predict(self, text: str) -> PredictionAPI:
         """Renvoie {'label': ..., 'score': ..., 'text': apercu}."""

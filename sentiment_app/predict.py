@@ -7,6 +7,10 @@ Usage :
 
 Le modele est cherchable par la variable d'environnement SENTIMENT_MODELE ;
 sinon, on utilise models/sentiment.joblib a la racine du depot.
+
+TP5 (MLflow) : avec SENTIMENT_REGISTRE=models:/sentiment@champion, le modele vient du
+registre MLflow, et l'API sert la version qui porte l'alias champion.
+  python src/predict.py --registre "Livraison rapide, tres satisfait"
 """
 import os
 import sys
@@ -25,6 +29,23 @@ def chemin_modele() -> Path:
 
 
 MODELE = chemin_modele()
+URI_REGISTRE = "models:/sentiment@champion"
+
+
+def uri_registre() -> str | None:
+    """SENTIMENT_REGISTRE si elle est definie : le modele est alors lu dans le registre MLflow."""
+    return os.environ.get("SENTIMENT_REGISTRE") or None
+
+
+def charger_registre(uri: str = URI_REGISTRE):
+    """Charge la version du registre designee par son alias, sans citer de numero de version.
+
+    mlflow.sklearn (et non mlflow.pyfunc) : on retrouve le pipeline scikit-learn, donc
+    predict_proba, qui donne le score de confiance et l'abstention.
+    """
+    import mlflow.sklearn  # importe ici : MLflow n'est pas une dependance du paquet
+
+    return mlflow.sklearn.load_model(uri)
 
 
 class Prediction(TypedDict):
@@ -36,6 +57,9 @@ class Prediction(TypedDict):
 @lru_cache(maxsize=1)
 def charger_modele():
     """Charge une seule fois par processus, pas a chaque appel."""
+    uri = uri_registre()
+    if uri:
+        return charger_registre(uri)
     if not MODELE.exists():
         raise FileNotFoundError(
     f"modèle introuvable : {MODELE} absent. "
@@ -55,6 +79,9 @@ def predict(texte: str) -> Prediction:
 
 
 def main() -> int:
+    if len(sys.argv) >= 2 and sys.argv[1] == "--registre":
+        os.environ.setdefault("SENTIMENT_REGISTRE", URI_REGISTRE)
+        del sys.argv[1]
     if len(sys.argv) < 2:
         print(__doc__)
         return 2
