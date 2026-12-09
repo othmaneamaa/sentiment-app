@@ -4,6 +4,8 @@ Le numéro de version suit les TP : 0.N.0 à la fin du TP N. Chaque version publ
 
 ## Non publié
 
+- TP5 MLflow et DVC (voir `RAPPORT.md`) : données versionnées avec DVC, pipeline `prepare -> train` dans `dvc.yaml`, réglages dans `params.yaml`, chaque entraînement journalisé dans MLflow (paramètres, F1, validation croisée, commit Git, empreinte des données, modèle), promotion du meilleur run sous `models:/sentiment@champion` (`src/promote.py`), `python src/predict.py --registre` et `SENTIMENT_REGISTRE` pour que l'API serve le registre, `MLproject`, 29 tests, job CI `mlops`.
+- Données : `prepare.py` retire les 98 doublons du jeu de démonstration avant le découpage. L'ancien F1 de 0.879 comptait des avis présents à la fois dans le train et le test ; le modèle retenu (trigrammes, `C` = 3) atteint 0.897 sans cette fuite.
 - Tests des routes `/v1` et de l'authentification par clé : la couverture de `api/` remonte de 76 % à plus de 95 %, la CI repasse au vert.
 - `POST /v1/predict/lot` : jusqu'à 100 avis en un appel, un verdict par avis et le résumé du lot.
 - `GET /v1/modele` : le nom du modèle, le seuil d'abstention et les mesures de `models/metrics.json`.

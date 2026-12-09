@@ -60,3 +60,32 @@ jobs:
         if: always()
         run: docker rm -f api
 
+  # TP5 : le pipeline DVC et le suivi MLflow, rejoués sur une machine neuve
+  mlops:
+    runs-on: ubuntu-24.04
+    env:
+      MLFLOW_TRACKING_URI: sqlite:///mlflow.db
+      DVC_NO_ANALYTICS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Dependances (MLflow 3, DVC)
+        run: pip install pandas "scikit-learn==1.5.*" pytest "fastapi==0.115.*" "httpx==0.27.*" -r requirements-mlops.txt
+      - name: Donnees regenerees, identiques a l'empreinte versionnee par DVC
+        run: |
+          python src/make_demo.py
+          attendu=$(grep md5 data/demo_reviews.csv.dvc | awk '{print $3}')
+          obtenu=$(md5sum data/demo_reviews.csv | cut -d' ' -f1)
+          echo "empreinte DVC : $attendu, CSV regenere : $obtenu"
+          test "$attendu" = "$obtenu"
+      - name: Pipeline DVC (prepare puis train, un run MLflow)
+        run: dvc repro && dvc metrics show
+      - name: Second passage, rien a recalculer
+        run: dvc repro | tee repro.txt && grep -q "up to date" repro.txt
+      - name: Promotion du meilleur run (seuil promote.min_f1)
+        run: python src/promote.py
+      - name: Prediction avec le modele du registre (alias champion)
+        run: python src/predict.py --registre "Livraison rapide, produit conforme, tres satisfait"
+      - name: Tests du TP5
+        run: pytest -q tests/test_prepare.py tests/test_train.py tests/test_mlflow_tracking.py tests/test_promote.py tests/test_pipeline_files.py tests/test_registre.py
