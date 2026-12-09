@@ -1,0 +1,12 @@
+# MLflow Projects (TP5, bonus) : relancer l'entraînement avec une seule commande.
+#   mlflow run . -e train -P ngram_max=3 --experiment-name sentiment-app --env-manager local
+# MLproject lance UNE commande ; dvc.yaml décrit tout le pipeline (prepare puis train).
+name: sentiment-app
+
+python_env: python_env.yaml
+
+entry_points:
+  train:
+    parameters:
+      ngram_max: {type: int, default: 3}
+    command: "python src/train.py --ngram-max {ngram_max}"
