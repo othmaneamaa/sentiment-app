@@ -29,24 +29,22 @@ jobs:
           python -m venv /tmp/roue && /tmp/roue/bin/pip install dist/*.whl
           cd /tmp && SENTIMENT_MODELE="$GITHUB_WORKSPACE/models/sentiment.joblib" /tmp/roue/bin/sentiment predict "Livraison rapide, produit conforme, trÃ¨s satisfait"
 
-  # Image Docker de l'API : construite, lancée, puis interrogée comme par un vrai client
+  # TP6 : la pile Docker Compose (api + ui), construite puis testée comme par un vrai client
   docker:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Construire l'image
-        run: docker build -t sentiment-api .
-      - name: Lancer le conteneur
-        run: docker run -d --name api -p 8000:8000 -e API_KEYS="cle-ci-0123456789abcdef:client" sentiment-api
-      - name: Attendre que l'API reponde
-        run: |
-          for i in $(seq 1 30); do
-            curl -sf http://localhost:8000/v1/health && exit 0
-            sleep 1
-          done
-          docker logs api
-          exit 1
-      - name: Essais de l'API dans le conteneur
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Modele (monte en volume dans le conteneur, jamais dans l'image)
+        run: pip install pandas "scikit-learn==1.5.*" "PyYAML==6.0.*" && python src/make_demo.py && python src/train.py
+      - name: Configuration (.env depuis .env.example, cle de test pour /v1)
+        run: sed 's/^API_KEYS=.*/API_KEYS=cle-ci-0123456789abcdef:client/' .env.example > .env
+      - name: Fichier Compose valide
+        run: docker compose config -q
+      - name: Test de reception (9 verifications), pile laissee demarree
+        run: python scripts/smoke_test.py --keep
+      - name: Essais de /v1 dans le conteneur (cle d'API lue dans .env)
         run: |
           curl -sf http://localhost:8000/v1/modele
           curl -sf -X POST http://localhost:8000/v1/predict/lot \
@@ -56,9 +54,12 @@ jobs:
           grep -q '"total":2' reponse.json
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8000/v1/predict/lot \
             -H 'Content-Type: application/json' -d '{"avis": ["sans cle"]}')" = "401"
-      - name: Arreter le conteneur
+      - name: Journaux en cas d'echec
+        if: failure()
+        run: docker compose logs
+      - name: Arreter la pile
         if: always()
-        run: docker rm -f api
+        run: docker compose down
 
   # TP5 : le pipeline DVC et le suivi MLflow, rejoués sur une machine neuve
   mlops:
