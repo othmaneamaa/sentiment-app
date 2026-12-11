@@ -1,0 +1,8 @@
+# Extension TP6 : image autonome, le modèle est embarqué (aucun volume nécessaire).
+#   docker compose build api                      (construit sentiment-api:tp6)
+#   docker build -f Dockerfile.autonome -t sentiment-api:autonome .
+#   docker run --rm -p 8002:8000 sentiment-api:autonome
+# .dockerignore exclut models/ : ce Dockerfile a son propre fichier d'exclusions,
+# Dockerfile.autonome.dockerignore, que Docker utilise à la place (BuildKit).
+FROM sentiment-api:tp6
+COPY --chown=appuser:appuser models/sentiment.joblib models/metrics.json /models/

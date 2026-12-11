@@ -1,0 +1,4 @@
+# TP6 : ce que l'interface Streamlit utilise dans son conteneur (elle n'importe ni le modèle ni scikit-learn).
+streamlit==1.39.*
+httpx==0.27.*
+pandas==2.2.*

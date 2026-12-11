@@ -1,0 +1,4 @@
+# Utilisé à la place de .dockerignore pour Dockerfile.autonome : tout est exclu sauf le modèle.
+*
+!models/sentiment.joblib
+!models/metrics.json
