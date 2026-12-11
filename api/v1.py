@@ -1,12 +1,11 @@
 ﻿"""Routes de la version 1 de l'API (TP2)."""
 import json
 from collections import Counter
-from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from api.model import SEUIL_ABSTENTION
+from api.model import MODEL_PATH, SEUIL_ABSTENTION
 from api.schemas import (
     ErreurV1,
     HealthResponse,
@@ -54,7 +53,8 @@ def predire(corps: PredictRequest, clf: Classifier):
 
 
 # --- Analyse par lot et informations sur le modèle ---
-METRIQUES = Path(__file__).resolve().parents[1] / "models" / "metrics.json"
+# TP6 : metrics.json est lu a cote du modele, donc aussi dans le volume /models du conteneur
+METRIQUES = MODEL_PATH.parent / "metrics.json"
 
 
 @router.post(

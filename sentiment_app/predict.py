@@ -5,8 +5,8 @@ Usage :
   python src/predict.py "Livraison rapide, tres satisfait"
   >>> from predict import predict ; predict("texte")
 
-Le modele est cherchable par la variable d'environnement SENTIMENT_MODELE ;
-sinon, on utilise models/sentiment.joblib a la racine du depot.
+Le modele est cherchable par la variable d'environnement MODEL_PATH (TP6, Docker)
+ou SENTIMENT_MODELE ; sinon, on utilise models/sentiment.joblib a la racine du depot.
 
 TP5 (MLflow) : avec SENTIMENT_REGISTRE=models:/sentiment@champion, le modele vient du
 registre MLflow, et l'API sert la version qui porte l'alias champion.
@@ -24,8 +24,12 @@ RACINE = Path(__file__).resolve().parents[1]
 
 
 def chemin_modele() -> Path:
-    """SENTIMENT_MODELE si elle est definie, sinon le modele entraine dans le depot."""
-    return Path(os.environ.get("SENTIMENT_MODELE") or RACINE / "models" / "sentiment.joblib")
+    """MODEL_PATH ou SENTIMENT_MODELE si l'une est definie, sinon le modele entraine dans le depot.
+
+    TP6 : dans le conteneur, MODEL_PATH=/models/sentiment.joblib (dossier monte en volume).
+    """
+    valeur = os.environ.get("MODEL_PATH") or os.environ.get("SENTIMENT_MODELE")
+    return Path(valeur) if valeur else RACINE / "models" / "sentiment.joblib"
 
 
 MODELE = chemin_modele()
@@ -63,7 +67,7 @@ def charger_modele():
     if not MODELE.exists():
         raise FileNotFoundError(
     f"modèle introuvable : {MODELE} absent. "
-    "Lancez python src/train.py, ou definissez SENTIMENT_MODELE"
+    "Lancez python src/train.py, ou definissez MODEL_PATH (ou SENTIMENT_MODELE)"
 )
     return joblib.load(MODELE)
 

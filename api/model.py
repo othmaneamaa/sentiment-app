@@ -3,10 +3,19 @@
 L'API n'entraine rien et ne connait pas scikit-learn : elle appelle la fonction
 predict() de sentiment_app/predict.py, qui charge models/sentiment.joblib une seule fois.
 """
+import logging
+from pathlib import Path
 from typing import Literal, TypedDict
 
+from sentiment_app import predict as _module
 from sentiment_app.predict import charger_modele, uri_registre
 from sentiment_app.predict import predict as _predict
+
+# TP6 : le chemin du modele vient de l'environnement (MODEL_PATH, ou SENTIMENT_MODELE),
+# sinon models/sentiment.joblib. Dans le conteneur : /models/sentiment.joblib, monte en volume.
+MODEL_PATH: Path = _module.MODELE
+
+logger = logging.getLogger("uvicorn.error")
 
 # Seuil d'abstention : sous ce score, l'API renvoie INDETERMINE au lieu de forcer un verdict.
 # Mesure avec src/courbe_seuil.py : a 0.60, 72 % de reponses, exactitude 0.952, 2 erreurs.
@@ -32,6 +41,7 @@ class SentimentClassifier:
         uri = uri_registre()
         if uri:  # TP5 : modele servi depuis le registre MLflow (SENTIMENT_REGISTRE)
             self.model_name = f"tfidf-logreg (registre MLflow, {uri})"
+        logger.info("Modèle chargé depuis %s", uri or _module.MODELE)
 
     def predict(self, text: str) -> PredictionAPI:
         """Renvoie {'label': ..., 'score': ..., 'text': apercu}."""
