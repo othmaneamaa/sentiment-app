@@ -1,37 +1,39 @@
-# Image de l'API de sentiment.
+# Image de l'API de sentiment (TP6, version 3 finale) : construction en deux étapes.
 #
-#   docker build -t sentiment-api .
-#   docker run --rm -p 8000:8000 -e API_KEYS="une-cle-de-16-caracteres:client" sentiment-api
+#   docker build -t sentiment-api:tp6 .
+#   docker run --rm -p 8000:8000 -v "${PWD}/models:/models:ro" sentiment-api:tp6
 #
-# Le modèle n'est jamais versionné (règle 2 du cours) : l'image le réentraîne pendant sa
-# construction, avec les mêmes commandes que la CI (make_demo.py puis train.py).
-FROM python:3.11-slim
+# Le modèle n'est ni dans Git ni dans l'image : il est monté en volume dans /models.
+# Versions intermédiaires : etapes/Dockerfile.v1 et etapes/Dockerfile.v2.
+
+# --- Étape 1 : construction des dépendances dans un environnement virtuel ---
+FROM python:3.12-slim AS builder
+ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+WORKDIR /build
+COPY requirements-api.txt .
+RUN pip install -r requirements-api.txt
+
+# --- Étape 2 : image d'exécution, sans outils de construction ---
+FROM python:3.12-slim AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
+    PATH="/opt/venv/bin:$PATH" \
+    MODEL_PATH=/models/sentiment.joblib
 
+RUN useradd --create-home --uid 10001 appuser
 WORKDIR /app
 
-# Seulement ce que l'API et l'entraînement utilisent : pas mlflow, ni streamlit, ni les outils de test
-RUN pip install "pandas==2.2.*" "scikit-learn==1.5.*" "joblib==1.4.*" \
-    "fastapi==0.115.*" "uvicorn==0.30.*" "pydantic==2.9.*" "PyYAML==6.0.*"
+COPY --from=builder /opt/venv /opt/venv
+COPY sentiment_app ./sentiment_app
+COPY api ./api
 
-COPY params.yaml ./
-COPY src/ src/
-COPY sentiment_app/ sentiment_app/
-COPY api/ api/
-
-# Entraînement pendant la construction : le modèle est dans l'image, pas dans Git
-RUN mkdir -p data models && python src/make_demo.py && python src/train.py
-
-# L'API ne tourne pas en root
-RUN useradd --create-home api && chown -R api /app
-USER api
-
+USER appuser
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=3s --start-period=10s \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/v1/health')"
+
+HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=5 \
+  CMD ["python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
 
 CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]

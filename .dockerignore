@@ -1,16 +1,32 @@
-# Ce qui n'entre pas dans l'image Docker : l'environnement, les secrets, le modèle local
-.venv/
-.git/
-.env
-models/*.joblib
-data/demo_reviews.csv
-__pycache__/
+# Ce qui n'est jamais envoyé à Docker (TP6)
+# Contrôle de version et environnements locaux
+.git
+.github
+.dvc
+.venv
+venv
+# Caches Python et outils
+__pycache__
 *.pyc
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
+.pytest_cache
+.mypy_cache
+.ruff_cache
 dist/
 build/
+# Secrets et configuration locale
+.env
+# Le modèle est monté en volume, les données et tests ne servent pas à l'exécution
+models/
+data/
+tests/
+mlruns/
+mlflow.db
+# Documentation, cahiers et déploiement
+*.md
+docs/
 notebooks/
 images/
-docs/
+Resumer/
+etapes/
+docker-compose*.yml
+Dockerfile*
