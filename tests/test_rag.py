@@ -182,3 +182,164 @@ def test_routes_rag_enregistrees_sans_charger_le_modele():
         "/v1/rag/stats",
         "/v1/rag/ingest",
     }.issubset(paths)
+
+
+@pytest.fixture
+def rag_api_client(monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from api.rag_router import router
+
+    monkeypatch.setenv("API_KEYS", "cle-client-rag-0123456789:client,cle-admin-rag-0123456789:admin")
+    app = FastAPI()
+    app.include_router(router)
+    with TestClient(app) as client:
+        yield client
+
+
+def test_route_ask_retourne_une_reponse_validee(rag_api_client, monkeypatch):
+    import rag.generate as generate
+    from rag.schemas import RagResponse
+
+    result = RagResponse(
+        question="Quel est le sujet ?",
+        answer="Le sujet est le RAG.",
+        abstention=False,
+        llm_appele=True,
+        citations=[],
+        citations_rejetees=[],
+        passages=[],
+        latence_ms=2,
+    )
+    monkeypatch.setattr(generate, "answer_question", lambda *_args, **_kwargs: result)
+
+    response = rag_api_client.post(
+        "/v1/rag/ask",
+        json={"question": "Quel est le sujet ?", "tp": "TP7", "k": 3},
+        headers={"X-API-Key": "cle-client-rag-0123456789"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["answer"] == "Le sujet est le RAG."
+
+
+@pytest.mark.parametrize(
+    ("error_type", "status_code"),
+    [
+        ("rag", 503),
+        ("llm", 502),
+    ],
+)
+def test_route_ask_mappe_les_erreurs(rag_api_client, monkeypatch, error_type, status_code):
+    import rag.generate as generate
+    from api.rag_router import RagUnavailableError
+    from llm.client import LLMError
+
+    exception = RagUnavailableError if error_type == "rag" else LLMError
+
+    def fail(*_args, **_kwargs):
+        raise exception("service indisponible")
+
+    monkeypatch.setattr(generate, "answer_question", fail)
+    response = rag_api_client.post(
+        "/v1/rag/ask",
+        json={"question": "Quel est le sujet ?"},
+        headers={"X-API-Key": "cle-client-rag-0123456789"},
+    )
+
+    assert response.status_code == status_code
+    assert response.json()["detail"] == "service indisponible"
+
+
+@pytest.mark.parametrize(
+    ("base_url", "is_local"),
+    [
+        ("http://localhost:11434/v1", True),
+        ("https://llm.example.com/v1", False),
+    ],
+)
+def test_route_stats_retourne_etat_et_modele(rag_api_client, monkeypatch, base_url, is_local):
+    from dataclasses import replace
+
+    import rag.config as config
+    import rag.store as store
+
+    monkeypatch.setattr(config, "settings", replace(config.settings, llm_base_url=base_url))
+    monkeypatch.setattr(store, "get_stats", lambda: (5, ["cours.md"]))
+
+    response = rag_api_client.get(
+        "/v1/rag/stats",
+        headers={"X-API-Key": "cle-client-rag-0123456789"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["chunks"] == 5
+    assert response.json()["documents"] == ["cours.md"]
+    assert response.json()["local"] is is_local
+
+
+def test_route_stats_signale_un_index_indisponible(rag_api_client, monkeypatch):
+    import rag.store as store
+    from api.rag_router import RagUnavailableError
+
+    def unavailable():
+        raise RagUnavailableError("index indisponible")
+
+    monkeypatch.setattr(store, "get_stats", unavailable)
+    response = rag_api_client.get(
+        "/v1/rag/stats",
+        headers={"X-API-Key": "cle-client-rag-0123456789"},
+    )
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "index indisponible"
+
+
+def test_route_ingest_reindexe_et_retourne_les_documents(rag_api_client, monkeypatch, tmp_path):
+    from dataclasses import replace
+
+    import rag.config as config
+    import rag.ingest as ingest_module
+    import rag.store as store
+
+    monkeypatch.setattr(config, "settings", replace(config.settings, corpus_dir=tmp_path))
+    monkeypatch.setattr(ingest_module, "ingest", lambda _path, clear: 5)
+    monkeypatch.setattr(store, "get_stats", lambda: (5, ["cours.md"]))
+
+    response = rag_api_client.post(
+        "/v1/rag/ingest",
+        headers={"X-API-Key": "cle-admin-rag-0123456789"},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"chunks": 5, "documents": ["cours.md"]}
+
+
+def test_route_ingest_signale_les_erreurs_de_corpus(rag_api_client, monkeypatch):
+    import rag.ingest as ingest_module
+
+    def missing_corpus(*_args, **_kwargs):
+        raise FileNotFoundError("corpus absent")
+
+    monkeypatch.setattr(
+        ingest_module,
+        "ingest",
+        missing_corpus,
+    )
+    response = rag_api_client.post(
+        "/v1/rag/ingest",
+        headers={"X-API-Key": "cle-admin-rag-0123456789"},
+    )
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "corpus absent"
+
+
+def test_route_ingest_est_reservee_aux_administrateurs(rag_api_client):
+    response = rag_api_client.post(
+        "/v1/rag/ingest",
+        headers={"X-API-Key": "cle-client-rag-0123456789"},
+    )
+
+    assert response.status_code == 403
