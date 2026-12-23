@@ -68,6 +68,39 @@ make help           # Afficher la liste complète
 
 *Remarque : les commandes `make` nécessitent un environnement compatible avec Make.*
 
+## TP7 : assistant documentaire RAG local
+
+Le TP7 ajoute une recherche documentaire locale avec citations vérifiées et
+abstention. Les étapes détaillées, les tests et la configuration sont dans
+[`docs/RAPPORT_TP7.md`](docs/RAPPORT_TP7.md). Les prérequis matériels et Ollama sont
+décrits dans `TP7_prerequis.md` remis avec le sujet.
+
+Après avoir installé Ollama et téléchargé les modèles, dans l'environnement virtuel :
+
+```powershell
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements-rag.txt
+ollama pull qwen2.5:3b
+python -c "from sentence_transformers import SentenceTransformer as S; print(S('ibm-granite/granite-embedding-107m-multilingual').encode(['test']).shape[1])"
+Copy-Item .env.example .env
+python verif_tp7.py
+python -m rag.ingest --vider
+uvicorn api.main:app --port 8000
+python -m streamlit run ui\rag_app.py --server.port 8502
+```
+
+Comme au TP6, l'API requiert aussi `models/sentiment.joblib`. Ce fichier n'est pas
+versionné : restaurez l'artefact du TP6 ou entraînez-le avec `python src/train.py`
+après avoir rendu `data/demo_reviews.csv` disponible.
+
+Le RAG est hors ligne après le téléchargement initial des modèles. Les fichiers
+`.env` et `data/chroma/` ne doivent pas être versionnés. Les appels API demandent
+une clé client ou admin; seule une clé admin peut réindexer le corpus.
+
+Le tableau de bord fourni avec le TP7 réunit les interfaces sur le port 8503 :
+`.\lancer_tableau.ps1` le démarre avec l'API, ou lancez-le séparément avec
+`python -m streamlit run dashboard\app.py --server.port 8503`.
+
 ## Structure du projet
 
 ```text

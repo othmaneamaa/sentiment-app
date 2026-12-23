@@ -10,6 +10,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.model import load_model
+from api.rag_router import router as rag_router
 from api.schemas import HealthResponse, PredictRequest, PredictResponse
 from api.v1 import router as v1_router
 
@@ -43,6 +44,7 @@ app.add_middleware(
 )
 
 app.include_router(v1_router)
+app.include_router(rag_router)
 
 
 def _classifier():

@@ -1,0 +1,8 @@
+# Installer PyTorch CPU avant ce fichier :
+# pip install torch --index-url https://download.pytorch.org/whl/cpu
+openai>=1.30,<2
+python-dotenv==1.0.*
+pydantic>=2.9,<3
+sentence-transformers==3.2.*
+chromadb>=0.5,<1
+httpx==0.27.*

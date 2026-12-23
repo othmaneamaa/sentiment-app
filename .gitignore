@@ -17,6 +17,7 @@ models/*
 # (une règle data/* ici empêche dvc exp run de retrouver data/demo_reviews.csv)
 mlruns/
 mlflow.db
+data/chroma/
 
 # Éditeurs et système
 .vscode/*

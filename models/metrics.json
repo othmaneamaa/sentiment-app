@@ -1,6 +1,6 @@
 {
   "source": "demo",
-  "date": "2026-12-09",
+  "date": "2026-12-23",
   "n_train": 153,
   "n_test": 39,
   "f1_macro": 0.8974,
@@ -12,5 +12,5 @@
   "min_df": 2,
   "C": 3.0,
   "seuil_f1": 0.85,
-  "run_mlflow": "2b855337adcf42658d6928f58e73bbc2"
+  "run_mlflow": "bd3119139e994aea881d9ff8976d6a11"
 }

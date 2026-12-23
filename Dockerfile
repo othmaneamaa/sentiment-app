@@ -29,6 +29,8 @@ WORKDIR /app
 COPY --from=builder /opt/venv /opt/venv
 COPY sentiment_app ./sentiment_app
 COPY api ./api
+COPY rag ./rag
+COPY llm ./llm
 
 USER appuser
 EXPOSE 8000
